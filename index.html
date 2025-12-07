@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Face ID</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 900px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 500px;
+        }
+
+        .camera-section {
+            flex: 1;
+            padding: 30px;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-section {
+            flex: 1;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .video-container {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            position: relative;
+            background: #000;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .capture-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 0;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .capture-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .capture-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f0f8ff;
+            text-align: center;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .login-links {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .login-btn {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .face-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .face-box {
+            position: absolute;
+            border: 3px solid #00ff00;
+            border-radius: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { border-color: #00ff00; }
+            50% { border-color: #00cc00; }
+            100% { border-color: #00ff00; }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .camera-section, .form-section {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-id-card"></i> Sistem Absensi Face ID</h1>
+            <p>Absensi menggunakan teknologi pengenalan wajah</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="camera-section">
+                <div class="video-container">
+                    <video id="video" autoplay muted></video>
+                    <div class="face-overlay" id="faceOverlay"></div>
+                </div>
+                
+                <button class="capture-btn" id="captureBtn">
+                    <i class="fas fa-camera"></i> Aktifkan Kamera
+                </button>
+                
+                <button class="capture-btn" id="scanBtn" disabled>
+                    <i class="fas fa-search"></i> Scan Wajah
+                </button>
+                
+                <div class="status" id="status"></div>
+            </div>
+            
+            <div class="form-section">
+                <h2 style="margin-bottom: 20px; color: #333;">Form Pendaftaran</h2>
+                
+                <form id="registrationForm">
+                    <div class="form-group">
+                        <label for="fakeId"><i class="fas fa-fingerprint"></i> Fake ID</label>
+                        <input type="text" id="fakeId" class="form-control" required readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nama"><i class="fas fa-user"></i> Nama Lengkap</label>
+                        <input type="text" id="nama" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="kelas"><i class="fas fa-school"></i> Kelas</label>
+                        <select id="kelas" class="form-control" required>
+                            <option value="">Pilih Kelas</option>
+                            <option value="X IPA 1">X IPA 1</option>
+                            <option value="X IPA 2">X IPA 2</option>
+                            <option value="X IPS 1">X IPS 1</option>
+                            <option value="X IPS 2">X IPS 2</option>
+                            <option value="XI IPA 1">XI IPA 1</option>
+                            <option value="XI IPA 2">XI IPA 2</option>
+                            <option value="XI IPS 1">XI IPS 1</option>
+                            <option value="XI IPS 2">XI IPS 2</option>
+                            <option value="XII IPA 1">XII IPA 1</option>
+                            <option value="XII IPA 2">XII IPA 2</option>
+                            <option value="XII IPS 1">XII IPS 1</option>
+                            <option value="XII IPS 2">XII IPS 2</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn-submit" id="submitBtn">
+                        <i class="fas fa-save"></i> Simpan Data
+                    </button>
+                </form>
+                
+                <div class="login-links">
+                    <p>Login untuk admin dan owner:</p>
+                    <a href="login.html" class="login-btn">
+                        <i class="fas fa-sign-in-alt"></i> Login Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration
+        const BIN_ID = '6935bac5d0ea881f40190c87';
+        const MASTER_API_KEY = '$2a$10$FjNRwRWipZzy3lBI0MkWc.cBoQ8REDsGgpVcrxh7oPmaGQkWTPHWS';
+        const ACCESS_API_KEY = '$2a$10$nb/CuGSeQv1w9Nb4WDo0NuO0taG5ltrs0MsiosBFiM9TqzRvlR6AC';
+        
+        const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+        
+        let video = document.getElementById('video');
+        let captureBtn = document.getElementById('captureBtn');
+        let scanBtn = document.getElementById('scanBtn');
+        let submitBtn = document.getElementById('submitBtn');
+        let statusDiv = document.getElementById('status');
+        let faceOverlay = document.getElementById('faceOverlay');
+        let isCameraOn = false;
+        let faceDescriptors = null;
+        let registeredStudents = [];
+        
+        // Generate Fake ID
+        function generateFakeId() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 8; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        
+        // Load face-api models
+        async function loadModels() {
+            try {
+                await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+                await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+                await faceapi.nets.faceRecognitionNet.loadFromUri('/models');
+                console.log('Models loaded successfully');
+            } catch (error) {
+                console.error('Error loading models:', error);
+                showStatus('Error loading face detection models', 'error');
+            }
+        }
+        
+        // Start camera
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: 640,
+                        height: 480,
+                        facingMode: 'user'
+                    },
+                    audio: false
+                });
+                
+                video.srcObject = stream;
+                isCameraOn = true;
+                captureBtn.innerHTML = '<i class="fas fa-stop"></i> Matikan Kamera';
+                scanBtn.disabled = false;
+                showStatus('Kamera berhasil diaktifkan', 'info');
+                
+                // Start face detection
+                detectFaces();
+                
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                showStatus('Gagal mengakses kamera. Pastikan izin kamera diberikan.', 'error');
+            }
+        }
+        
+        // Stop camera
+        function stopCamera() {
+            const stream = video.srcObject;
+            if (stream) {
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            isCameraOn = false;
+            captureBtn.innerHTML = '<i class="fas fa-camera"></i> Aktifkan Kamera';
+            scanBtn.disabled = true;
+            faceOverlay.innerHTML = '';
+        }
+        
+        // Toggle camera
+        captureBtn.addEventListener('click', () => {
+            if (!isCameraOn) {
+                startCamera();
+            } else {
+                stopCamera();
+            }
+        });
+        
+        // Detect faces
+        async function detectFaces() {
+            if (!isCameraOn) return;
+            
+            const detections = await faceapi.detectAllFaces(
+                video, 
+                new faceapi.TinyFaceDetectorOptions()
+            ).withFaceLandmarks().withFaceDescriptors();
+            
+            faceOverlay.innerHTML = '';
+            
+            detections.forEach(detection => {
+                const box = detection.detection.box;
+                const faceBox = document.createElement('div');
+                faceBox.className = 'face-box';
+                faceBox.style.left = `${box.x}px`;
+                faceBox.style.top = `${box.y}px`;
+                faceBox.style.width = `${box.width}px`;
+                faceBox.style.height = `${box.height}px`;
+                faceOverlay.appendChild(faceBox);
+            });
+            
+            setTimeout(() => detectFaces(), 100);
+        }
+        
+        // Scan face for registration
+        scanBtn.addEventListener('click', async () => {
+            if (!isCameraOn) {
+                showStatus('Aktifkan kamera terlebih dahulu', 'error');
+                return;
+            }
+            
+            showStatus('<span class="loading"></span> Mendeteksi wajah...', 'info');
+            
+            try {
+                const detections = await faceapi.detectAllFaces(
+                    video,
+                    new faceapi.TinyFaceDetectorOptions()
+                ).withFaceLandmarks().withFaceDescriptors();
+                
+                if (detections.length === 0) {
+                    showStatus('Wajah tidak terdeteksi. Pastikan wajah terlihat jelas di kamera.', 'error');
+                    return;
+                }
+                
+                if (detections.length > 1) {
+                    showStatus('Hanya satu wajah yang boleh terdeteksi untuk pendaftaran.', 'error');
+                    return;
+                }
+                
+                faceDescriptors = detections[0].descriptor;
+                
+                // Generate and display Fake ID
+                const fakeId = generateFakeId();
+                document.getElementById('fakeId').value = fakeId;
+                
+                showStatus('Wajah berhasil dideteksi. Silakan isi data lainnya.', 'success');
+                
+            } catch (error) {
+                console.error('Error scanning face:', error);
+                showStatus('Error saat memindai wajah', 'error');
+            }
+        });
+        
+        // Fetch registered students
+        async function fetchRegisteredStudents() {
+            try {
+                const response = await fetch(`${API_URL}/latest`, {
+                    headers: {
+                        'X-Master-Key': MASTER_API_KEY,
+                        'X-Access-Key': ACCESS_API_KEY
+                    }
+                });
+                
+                const data = await response.json();
+                registeredStudents = data.record.siswa || [];
+                console.log('Registered students loaded:', registeredStudents.length);
+            } catch (error) {
+                console.error('Error fetching students:', error);
+                registeredStudents = [];
+            }
+        }
+        
+        // Save student data
+        async function saveStudentData(studentData) {
+            try {
+                // Fetch current data
+                const response = await fetch(`${API_URL}/latest`, {
+                    headers: {
+                        'X-Master-Key': MASTER_API_KEY,
+                        'X-Access-Key': ACCESS_API_KEY
+                    }
+                });
+                
+                const currentData = await response.json();
+                const record = currentData.record;
+                
+                // Add new student
+                record.siswa.push(studentData);
+                
+                // Update data
+                const updateResponse = await fetch(API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': MASTER_API_KEY,
+                        'X-Access-Key': ACCESS_API_KEY
+                    },
+                    body: JSON.stringify(record)
+                });
+                
+                const result = await updateResponse.json();
+                return result;
+                
+            } catch (error) {
+                console.error('Error saving student data:', error);
+                throw error;
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!faceDescriptors) {
+                showStatus('Harap scan wajah terlebih dahulu', 'error');
+                return;
+            }
+            
+            const studentData = {
+                fake_id: document.getElementById('fakeId').value,
+                nama: document.getElementById('nama').value,
+                kelas: document.getElementById('kelas').value,
+                wajah: Array.from(faceDescriptors) // Convert Float32Array to regular array
+            };
+            
+            submitBtn.innerHTML = '<span class="loading"></span> Menyimpan...';
+            submitBtn.disabled = true;
+            
+            try {
+                await saveStudentData(studentData);
+                showStatus('Data berhasil disimpan!', 'success');
+                
+                // Reset form
+                document.getElementById('registrationForm').reset();
+                faceDescriptors = null;
+                document.getElementById('fakeId').value = '';
+                
+                // Refresh student list
+                await fetchRegisteredStudents();
+                
+            } catch (error) {
+                showStatus('Gagal menyimpan data', 'error');
+            } finally {
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Simpan Data';
+                submitBtn.disabled = false;
+            }
+        });
+        
+        // Show status message
+        function showStatus(message, type = 'info') {
+            statusDiv.innerHTML = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+            
+            if (type !== 'info') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        // Initialize
+        async function init() {
+            await loadModels();
+            await fetchRegisteredStudents();
+            
+            // Set fake ID as read-only but with generated value
+            document.getElementById('fakeId').value = generateFakeId();
+            
+            showStatus('Sistem siap digunakan. Aktifkan kamera untuk memulai.', 'info');
+        }
+        
+        // Run initialization
+        init();
+    </script>
+</body>
+</html>
